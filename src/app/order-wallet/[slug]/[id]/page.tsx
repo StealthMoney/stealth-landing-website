@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { formValueTypes } from "@/app/components/types/pre_order";
 import axiosInstance from "../../../../../lib/axiosInstance";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { executeRecaptcha } from "@/lib/recaptcha";
 
 export default function Page(props: { params: Promise<{ slug: string }> }) {
   const params = use(props.params);
@@ -175,23 +176,32 @@ export default function Page(props: { params: Promise<{ slug: string }> }) {
 
   const walletOrderRequest = async () => {
     try {
-      const response = await axiosInstance.post("/api/ordered-wallets", {
-        firstName: formValues.firstName,
-        lastName: formValues.lastName,
-        street: formValues.location,
-        state: formValues.region,
-        city: formValues.state,
-        phoneNumber: formValues.tel,
-        email: formValues.email,
-        walletTypeId: purchaseItems[0].id,
-        price: itemValues.price,
-        quantity: itemValues.amount,
-        isPickup: false,
-      });
+      const recaptchaToken = await executeRecaptcha("order_wallet");
+      const response = await axiosInstance.post(
+        "/api/ordered-wallets",
+        {
+          firstName: formValues.firstName,
+          lastName: formValues.lastName,
+          street: formValues.location,
+          state: formValues.region,
+          city: formValues.state,
+          phoneNumber: formValues.tel,
+          email: formValues.email,
+          walletTypeId: purchaseItems[0].id,
+          price: itemValues.price,
+          quantity: itemValues.amount,
+          isPickup: false,
+        },
+        {
+          headers: recaptchaToken
+            ? { "X-Recaptcha-Token": recaptchaToken }
+            : {},
+        },
+      );
       return response;
-    } catch (err) {
-      console.error("Unable to process request:", err);
-      throw err;
+    } catch {
+      console.error("Unable to process wallet order");
+      throw new Error("Unable to process wallet order");
     }
   };
 
@@ -235,10 +245,10 @@ export default function Page(props: { params: Promise<{ slug: string }> }) {
           paymentsuccess && !error && !isPending && !isError
             ? "You're all done! check your mail for order details and delivery date"
             : error
-              ? "One or more input(s) invalid"
-              : isError && paymentsuccess
-                ? "Couldn't send your data, please contact support :("
-                : ""
+            ? "One or more input(s) invalid"
+            : isError && paymentsuccess
+            ? "Couldn't send your data, please contact support :("
+            : ""
         }
         dismiss={closeModal}
         errorState={error}
@@ -286,10 +296,10 @@ export default function Page(props: { params: Promise<{ slug: string }> }) {
             {!error && paymentsuccess && !isPending && !isError
               ? "Congratulations! 🎉"
               : error
-                ? "Check input fields"
-                : isError && paymentsuccess
-                  ? "Request failed 😓"
-                  : ""}
+              ? "Check input fields"
+              : isError && paymentsuccess
+              ? "Request failed 😓"
+              : ""}
           </h1>
         </div>
 

@@ -16,6 +16,7 @@ import DialogBox from "../../shared/dialog";
 import { CheckIcon, CopyIcon, InfoCircledIcon } from "@radix-ui/react-icons";
 import axiosInstance from "../../../../../lib/axiosInstance";
 import { useMutation } from "@tanstack/react-query";
+import { executeRecaptcha } from "@/lib/recaptcha";
 
 interface ProductPageClientProps {
   slug: string;
@@ -92,8 +93,6 @@ export default function ProductPageClient({ slug }: ProductPageClientProps) {
     if (!details || !data) return;
     if (details.amount >= data.quantity) return;
 
-    console.log("increase amount func ran");
-
     setDetails((prev) => {
       if (!prev) return prev;
       const nextAmount = prev.amount + 1;
@@ -137,17 +136,26 @@ export default function ProductPageClient({ slug }: ProductPageClientProps) {
   const walletOrderRequest = async () => {
     if (details) {
       try {
-        const response = await axiosInstance.post("/api/ordered-wallets", {
-          email: popInputs.email,
-          walletTypeId: details?.id,
-          price: details?.price,
-          quantity: details?.amount,
-          isPickup: true,
-        });
+        const recaptchaToken = await executeRecaptcha("order_wallet");
+        const response = await axiosInstance.post(
+          "/api/ordered-wallets",
+          {
+            email: popInputs.email,
+            walletTypeId: details?.id,
+            price: details?.price,
+            quantity: details?.amount,
+            isPickup: true,
+          },
+          {
+            headers: recaptchaToken
+              ? { "X-Recaptcha-Token": recaptchaToken }
+              : {},
+          },
+        );
         return response;
-      } catch (err) {
-        console.error("Unable to process request:", err);
-        throw err;
+      } catch {
+        console.error("Unable to process wallet order");
+        throw new Error("Unable to process wallet order");
       }
     }
   };
@@ -259,7 +267,6 @@ export default function ProductPageClient({ slug }: ProductPageClientProps) {
     const saved = localStorage.getItem(key);
 
     if (saved) {
-      console.log("if in effect4 ran");
       const parsed = JSON.parse(saved);
       setDetails({
         ...parsed,
@@ -515,7 +522,9 @@ export default function ProductPageClient({ slug }: ProductPageClientProps) {
             </div>
 
             <div
-              className={`md:w-2/4 w-full flex flex-col gap-4 leading-8 md:my-auto my-6 ${data.id === 3 ? "gap-y-12" : ""}`}
+              className={`md:w-2/4 w-full flex flex-col gap-4 leading-8 md:my-auto my-6 ${
+                data.id === 3 ? "gap-y-12" : ""
+              }`}
             >
               <div className="flex items-center gap-x-4 md:flex-nowrap flex-wrap">
                 <h1 className="text-2xl font-bold">{data.product_name}</h1>

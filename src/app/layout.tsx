@@ -8,6 +8,7 @@ import Twak from "./components/client/general/twak";
 import TanstackProvider from "./components/client/general/tanstack";
 import Navrender from "./components/client/general/navrender";
 import { OrderCleanup } from "./components/client/general/order-cleanup";
+import Script from "next/script";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -149,6 +150,12 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
+      {process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY && (
+        <Script
+          src={`https://www.google.com/recaptcha/api.js?render=${process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY}`}
+          strategy="afterInteractive"
+        />
+      )}
       <body
         className={`${inter.className} ${satoshi.variable} ${satoshiItalic.variable} relative scrollbar bg-black-700 overflow-x-hidden`}
       >
