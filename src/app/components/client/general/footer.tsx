@@ -1,4 +1,4 @@
-import { baseUrl } from "@/config";
+import { backendFetch } from "@/lib/backend-fetch";
 import Image from "next/image";
 import Link from "next/link";
 import * as Icons from "@radix-ui/react-icons";
@@ -15,17 +15,20 @@ const getCurrentDateYear = () => {
   return today.getFullYear();
 };
 
-const joinWaitlist = async (formData: WaitlistFormData) => {
+const joinWaitlist = async (
+  formData: WaitlistFormData,
+  recaptchaToken?: string,
+) => {
   "use server";
-  const url = baseUrl + "/waitlists";
   const config = {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
+      ...(recaptchaToken ? { "X-Recaptcha-Token": recaptchaToken } : {}),
     },
     body: JSON.stringify(formData),
   };
-  const response = await fetch(url, config);
+  const response = await backendFetch("waitlists", config);
   if (response.status !== 201) {
     const error = await response.json();
     if (error?.message?.toLowerCase() === "error.alreadyexist") {

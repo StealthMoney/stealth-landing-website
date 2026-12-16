@@ -2,10 +2,13 @@
 import { useState } from "react";
 import { WaitlistFormData } from "../general/footer";
 import Image from "next/image";
-import { revalidatePath } from "next/cache";
+import { executeRecaptcha } from "@/lib/recaptcha";
 
 type Props = {
-  joinWaitlist: (formData: WaitlistFormData) => Promise<
+  joinWaitlist: (
+    formData: WaitlistFormData,
+    recaptchaToken?: string,
+  ) => Promise<
     | {
         error: string;
         success?: undefined;
@@ -35,11 +38,11 @@ export default function WaitlistForm({ joinWaitlist }: Props) {
       phoneNumber,
       email: email.toLowerCase(),
     };
-    console.log({ formData });
-    const { error } = await joinWaitlist(formData);
+    const recaptchaToken = await executeRecaptcha("waitlist");
+    const { error } = await joinWaitlist(formData, recaptchaToken);
     setLoading(false);
     if (error) {
-      console.error(error);
+      console.error("Unable to join waitlist");
       setError(error);
       setTimeout(() => {
         setError("");
